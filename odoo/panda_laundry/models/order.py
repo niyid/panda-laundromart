@@ -11,6 +11,7 @@ _logger = logging.getLogger(__name__)
 STATES = [
     ('draft', 'Requested'),
     ('confirmed', 'Confirmed'),
+    ('in_progress', 'In Progress'),
     ('picked_up', 'Picked Up'),
     ('washing', 'Washing'),
     ('ready', 'Ready'),
@@ -20,6 +21,7 @@ STATES = [
 ]
 CUSTOMER_MESSAGES = {
     'confirmed': 'Your order has been confirmed.',
+    'in_progress': 'Our team has started on your job.',
     'picked_up': 'We have picked up your laundry.',
     'washing': 'Your laundry is being washed.',
     'ready': 'Your laundry is clean and ready!',
@@ -43,6 +45,7 @@ class PandaOrder(models.Model):
     delivery_mode = fields.Selection([
         ('pickup_delivery', 'Pickup & Delivery'),
         ('drop_off', 'Customer drops off / collects'),
+        ('onsite', 'On-site service (we come to you)'),
     ], default='pickup_delivery', required=True)
     pickup_address = fields.Text()
     pickup_datetime = fields.Datetime(string='Pickup Time')
@@ -80,8 +83,8 @@ class PandaOrder(models.Model):
     @api.constrains('delivery_mode', 'pickup_address')
     def _check_address(self):
         for rec in self:
-            if rec.delivery_mode == 'pickup_delivery' and not rec.pickup_address:
-                raise ValidationError("A pickup address is required for pickup & delivery orders.")
+            if rec.delivery_mode in ('pickup_delivery', 'onsite') and not rec.pickup_address:
+                raise ValidationError("An address is required for pickup & delivery and on-site orders.")
 
     # ---- workflow ----
     def _set_state(self, new_state, allowed_from):
@@ -105,6 +108,10 @@ class PandaOrder(models.Model):
     def action_pick_up(self):
         self._set_state('picked_up', ['confirmed'])
 
+    def action_start_job(self):
+        """On-site services: the cleaner has arrived and started."""
+        self._set_state('in_progress', ['confirmed'])
+
     def action_start_wash(self):
         self._set_state('washing', ['picked_up', 'confirmed'])
 
@@ -119,7 +126,7 @@ class PandaOrder(models.Model):
         self._set_state('out_for_delivery', ['ready'])
 
     def action_done(self):
-        self._set_state('done', ['ready', 'out_for_delivery'])
+        self._set_state('done', ['ready', 'out_for_delivery', 'in_progress'])
         for rec in self.filtered(lambda r: not r.points_awarded):
             points = int(rec.amount_total // 100)  # 1 point per 100 currency units
             rec.points_awarded = points
@@ -224,7 +231,7 @@ class PandaOrder(models.Model):
             return None
         data = self.rider_id.to_api()
         # Share live position only while the rider is heading to / from the customer.
-        if self.state not in ('confirmed', 'out_for_delivery') or self.delivery_mode != 'pickup_delivery':
+        if self.delivery_mode == 'drop_off' or self.state not in ('confirmed', 'out_for_delivery'):
             data['latitude'] = data['longitude'] = data['updated'] = None
         return data
 

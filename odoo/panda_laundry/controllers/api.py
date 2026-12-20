@@ -101,8 +101,9 @@ class PandaApi(http.Controller):
     def services(self):
         services = request.env['panda.service'].sudo().search([])
         fee = float(request.env['ir.config_parameter'].sudo().get_param('panda_laundry.delivery_fee', '0'))
-        return _json({'delivery_fee': fee, 'services': [{
-            'id': s.id, 'name': s.name, 'category': s.category, 'unit': s.unit, 'price': s.price,
+        onsite_fee = float(request.env['ir.config_parameter'].sudo().get_param('panda_laundry.onsite_fee', '0'))
+        return _json({'delivery_fee': fee, 'onsite_fee': onsite_fee, 'services': [{
+            'id': s.id, 'name': s.name, 'category': s.category, 'fulfilment': s.fulfilment, 'unit': s.unit, 'price': s.price,
             'description': s.description or '', 'turnaround_hours': s.turnaround_hours,
         } for s in services]})
 
@@ -139,7 +140,7 @@ class PandaApi(http.Controller):
         if not items:
             return _error('Select at least one service')
         Service = request.env['panda.service'].sudo()
-        lines = []
+        lines, fulfilments = [], set()
         for item in items:
             service = Service.browse(int(item.get('service_id', 0))).exists()
             try:
@@ -148,16 +149,24 @@ class PandaApi(http.Controller):
                 qty = 0
             if not service or qty <= 0:
                 return _error('Invalid service or quantity')
+            fulfilments.add(service.fulfilment)
             lines.append((0, 0, {'service_id': service.id, 'qty': qty, 'price_unit': service.price}))
-        mode = data.get('delivery_mode', 'pickup_delivery')
-        if mode not in ('pickup_delivery', 'drop_off'):
+        if len(fulfilments) > 1:
+            return _error('Laundry and on-site cleaning must be booked as separate orders')
+        icp = request.env['ir.config_parameter'].sudo()
+        mode = 'onsite' if fulfilments == {'onsite'} else data.get('delivery_mode', 'pickup_delivery')
+        if mode not in ('pickup_delivery', 'drop_off', 'onsite'):
             return _error('Invalid delivery mode')
+        if mode == 'onsite' and fulfilments != {'onsite'}:
+            return _error('On-site mode only applies to on-site cleaning services')
         address = (data.get('pickup_address') or '').strip()
-        if mode == 'pickup_delivery' and not address:
-            return _error('Pickup address is required')
+        if mode in ('pickup_delivery', 'onsite') and not address:
+            return _error('Address is required')
         fee = 0.0
         if mode == 'pickup_delivery':
-            fee = float(request.env['ir.config_parameter'].sudo().get_param('panda_laundry.delivery_fee', '0'))
+            fee = float(icp.get_param('panda_laundry.delivery_fee', '0'))
+        elif mode == 'onsite':
+            fee = float(icp.get_param('panda_laundry.onsite_fee', '0'))
         pickup = None
         if data.get('pickup_datetime'):
             try:

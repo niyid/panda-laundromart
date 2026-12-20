@@ -4,8 +4,9 @@ from odoo.http import request
 
 from .api import BASE, _auth, _body, _error, _json
 
-ADVANCE = {'confirmed': 'action_pick_up', 'ready': 'action_out_for_delivery', 'out_for_delivery': 'action_done'}
-ACTIVE = ('confirmed', 'picked_up', 'washing', 'ready', 'out_for_delivery')
+ADVANCE = {'confirmed': 'action_pick_up', 'in_progress': 'action_done',
+           'ready': 'action_out_for_delivery', 'out_for_delivery': 'action_done'}
+ACTIVE = ('confirmed', 'in_progress', 'picked_up', 'washing', 'ready', 'out_for_delivery')
 
 
 def _rider(partner):
@@ -27,7 +28,7 @@ class PandaRiderApi(http.Controller):
         if not rider:
             return _error('Not a rider account', 403)
         orders = request.env['panda.order'].sudo().search(
-            [('rider_id', '=', rider.id), ('state', 'in', ACTIVE), ('delivery_mode', '=', 'pickup_delivery')])
+            [('rider_id', '=', rider.id), ('state', 'in', ACTIVE), ('delivery_mode', 'in', ('pickup_delivery', 'onsite'))])
         return _json({'orders': [_rider_order(o) for o in orders]})
 
     @http.route(f'{BASE}/rider/location', type='http', auth='public', methods=['POST'], csrf=False)
@@ -56,10 +57,12 @@ class PandaRiderApi(http.Controller):
         if not order:
             return _error('Order not found', 404)
         method = ADVANCE.get(order.state)
+        if order.state == 'confirmed' and order.delivery_mode == 'onsite':
+            method = 'action_start_job'
         if not method:
             return _error('Nothing to do for this order right now', 409)
         try:
-            if order.state == 'out_for_delivery' and _body().get('cash_collected') and order.payment_method == 'cash':
+            if order.state in ('out_for_delivery', 'in_progress') and _body().get('cash_collected') and order.payment_method == 'cash':
                 order.action_mark_paid()
             getattr(order, method)()
         except UserError as e:

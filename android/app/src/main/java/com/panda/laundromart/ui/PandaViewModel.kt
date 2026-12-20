@@ -22,6 +22,7 @@ class PandaViewModel(app: Application) : AndroidViewModel(app) {
     var profile by mutableStateOf<Profile?>(null); private set
     var services by mutableStateOf<List<Service>>(emptyList()); private set
     var deliveryFee by mutableStateOf(0.0); private set
+    var onsiteFee by mutableStateOf(0.0); private set
     var orders by mutableStateOf<List<Order>>(emptyList()); private set
     var branches by mutableStateOf<List<Branch>>(emptyList()); private set
     var branchId by mutableStateOf<Int?>(null)
@@ -53,7 +54,7 @@ class PandaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshAll() = run {
-        val s = api.services(); services = s.services; deliveryFee = s.delivery_fee
+        val s = api.services(); services = s.services; deliveryFee = s.delivery_fee; onsiteFee = s.onsite_fee
         branches = api.branches().branches
         if (branchId == null) branchId = branches.firstOrNull()?.id
         profile = api.profile().profile
@@ -72,7 +73,14 @@ class PandaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun fulfilmentOf(c: CartItem) = services.firstOrNull { it.id == c.service_id }?.fulfilment
+    fun cartIsOnsite() = cart.isNotEmpty() && cart.all { fulfilmentOf(it) == "onsite" }
+
     fun setQty(service: Service, qty: Double) {
+        if (qty > 0 && cart.isNotEmpty() && cart.none { it.service_id == service.id } && fulfilmentOf(cart.first()) != service.fulfilment) {
+            message = "Laundry and on-site cleaning are booked separately. Clear your current selection first."
+            return
+        }
         cart.removeAll { it.service_id == service.id }
         if (qty > 0) cart.add(CartItem(service.id, qty))
     }

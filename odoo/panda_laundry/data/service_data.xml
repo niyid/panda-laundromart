@@ -25,4 +25,39 @@
         <field name="unit">piece</field><field name="price">4500</field><field name="turnaround_hours">72</field>
         <field name="description">Deep clean for duvets, comforters and heavy bedding.</field><field name="sequence">5</field>
     </record>
+    <record id="svc_shoes" model="panda.service">
+        <field name="name">Shoe &amp; Bag Cleaning</field><field name="category">shoes</field><field name="fulfilment">facility</field>
+        <field name="unit">pair</field><field name="price">2500</field><field name="turnaround_hours">48</field>
+        <field name="description">Careful cleaning for sneakers, leather shoes and bags. We collect and return.</field><field name="sequence">6</field>
+    </record>
+    <record id="svc_curtains" model="panda.service">
+        <field name="name">Curtain Cleaning</field><field name="category">curtains</field><field name="fulfilment">facility</field>
+        <field name="unit">piece</field><field name="price">3000</field><field name="turnaround_hours">72</field>
+        <field name="description">Curtains washed or steam-cleaned and returned ready to hang.</field><field name="sequence">7</field>
+    </record>
+    <record id="svc_carpet" model="panda.service">
+        <field name="name">Carpet &amp; Rug Cleaning</field><field name="category">carpet</field><field name="fulfilment">facility</field>
+        <field name="unit">sqm</field><field name="price">1500</field><field name="turnaround_hours">72</field>
+        <field name="description">Deep clean at our facility. We collect and return.</field><field name="sequence">8</field>
+    </record>
+    <record id="svc_home" model="panda.service">
+        <field name="name">Home Cleaning</field><field name="category">home_clean</field><field name="fulfilment">onsite</field>
+        <field name="unit">room</field><field name="price">5000</field><field name="turnaround_hours">24</field>
+        <field name="description">Our cleaner comes to your home: dusting, mopping, bathrooms and kitchens.</field><field name="sequence">20</field>
+    </record>
+    <record id="svc_deep" model="panda.service">
+        <field name="name">Deep Cleaning</field><field name="category">deep_clean</field><field name="fulfilment">onsite</field>
+        <field name="unit">hour</field><field name="price">6000</field><field name="turnaround_hours">48</field>
+        <field name="description">Thorough top-to-bottom cleaning at your place, charged by the hour.</field><field name="sequence">21</field>
+    </record>
+    <record id="svc_office" model="panda.service">
+        <field name="name">Office Cleaning</field><field name="category">office_clean</field><field name="fulfilment">onsite</field>
+        <field name="unit">sqm</field><field name="price">300</field><field name="turnaround_hours">48</field>
+        <field name="description">Regular or one-off cleaning of offices and shops, priced by floor area.</field><field name="sequence">22</field>
+    </record>
+    <record id="svc_sofa" model="panda.service">
+        <field name="name">Sofa &amp; Upholstery Cleaning (On-site)</field><field name="category">upholstery</field><field name="fulfilment">onsite</field>
+        <field name="unit">piece</field><field name="price">8000</field><field name="turnaround_hours">48</field>
+        <field name="description">We clean your sofas and upholstery in your home.</field><field name="sequence">23</field>
+    </record>
 </odoo>

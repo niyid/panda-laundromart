@@ -39,7 +39,7 @@ fun RiderScreen(vm: PandaViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Share my live location", fontWeight = FontWeight.SemiBold)
-                Text("Customers see you on the map while you're on a job. Keep this screen open.", style = MaterialTheme.typography.bodySmall)
+                Text("Customers see you on the map while you're on your way. Keep this screen open.", style = MaterialTheme.typography.bodySmall)
             }
             Switch(sharing, { on ->
                 if (!on) sharing = false
@@ -60,7 +60,8 @@ private fun RiderOrderCard(o: Order, onAdvance: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     var cash by remember(o.id) { mutableStateOf(false) }
     val action = when (o.state) {
-        "confirmed" -> "Picked up from customer"
+        "confirmed" -> if (o.delivery_mode == "onsite") "Start job" else "Picked up from customer"
+        "in_progress" -> "Job completed"
         "ready" -> "Out for delivery"
         "out_for_delivery" -> "Delivered"
         else -> null
@@ -78,7 +79,7 @@ private fun RiderOrderCard(o: Order, onAdvance: (Boolean) -> Unit) {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(o.pickup_address)))) }
                 }) { Text("Navigate") }
             }
-            if (o.state == "out_for_delivery" && o.payment_method == "cash" && o.payment_state == "unpaid") {
+            if ((o.state == "out_for_delivery" || o.state == "in_progress") && o.payment_method == "cash" && o.payment_state == "unpaid") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(cash, { cash = it }); Text("Cash collected (${money(o.amount_total)})")
                 }

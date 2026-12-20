@@ -70,7 +70,7 @@ fun AuthScreen(vm: PandaViewModel) {
 private enum class Tab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     New("New Order", Icons.Default.LocalLaundryService),
     Orders("My Orders", Icons.Default.Receipt),
-    Rider("Deliveries", Icons.Default.LocalShipping),
+    Rider("My Jobs", Icons.Default.LocalShipping),
     Profile("Profile", Icons.Default.Person),
 }
 
@@ -115,6 +115,7 @@ private fun MainShell(vm: PandaViewModel) {
 }
 
 fun money(v: Double) = "₦" + java.text.NumberFormat.getNumberInstance().format(v)
+fun unitLabel(u: String) = when (u) { "sqm" -> "m²"; else -> u }
 @Composable fun Centered(text: String) = Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
     Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.outline)
 }

@@ -9,13 +9,13 @@ data class ProfileResp(val profile: Profile)
 data class ProfileUpdate(val name: String? = null, val phone: String? = null, val address: String? = null, val fcm_token: String? = null)
 
 data class Service(val id: Int, val name: String, val category: String, val unit: String, val price: Double,
-                   val description: String, val turnaround_hours: Int)
-data class ServicesResp(val delivery_fee: Double, val services: List<Service>)
+                   val description: String, val turnaround_hours: Int, val fulfilment: String = "facility")
+data class ServicesResp(val delivery_fee: Double, val onsite_fee: Double = 0.0, val services: List<Service>)
 data class Branch(val id: Int, val name: String, val address: String, val phone: String)
 data class BranchesResp(val branches: List<Branch>)
 
 data class OrderLine(val service: String, val unit: String, val qty: Double, val price_unit: Double, val subtotal: Double)
-data class Rider(val name: String, val phone: String, val latitude: Double?, val longitude: Double?, val updated: String?)
+data class Rider(val name: String, val phone: String, val latitude: Double?, val longitude: Double?, val updated: String?, val role: String = "rider")
 data class Customer(val name: String, val phone: String)
 data class Order(val id: Int, val name: String, val state: String, val state_label: String, val delivery_mode: String,
                  val pickup_address: String, val pickup_datetime: String?, val notes: String, val delivery_fee: Double,

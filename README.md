@@ -21,6 +21,13 @@ Webhook: `POST /panda/paystack/webhook`.
 *Panda Laundry -> Configuration -> Branches* (a "Main Branch" is created for you; customers pick a branch in the app when there is more than one).
 *Panda Laundry -> Riders*: create a rider, link a **Login User** (create a portal user for them first). That person signs in to the same Panda app and gets a **Deliveries** tab. Assign the rider on the order; an order can't go "Out for Delivery" without one. Customers see the rider's name, phone and live position while the order is `Confirmed` (pickup) or `Out for Delivery`. Position is shared while the rider keeps the Deliveries screen open.
 
+### Laundry *and* cleaning services
+Each service in *Configuration -> Services & Pricing* has a **Fulfilment**:
+- **Done at our facility**: laundry, dry cleaning, shoes, curtains, carpets. We collect and return (or the customer drops off). Flow: Confirmed -> Picked Up -> Washing -> Ready -> Out for Delivery -> Completed.
+- **Done at the customer's location**: home, deep, office and on-site sofa cleaning. The customer gives the address and a preferred time; we send a cleaner. Flow: Confirmed -> In Progress -> Completed.
+
+Units: kg, piece, pair, room, hour, m2, visit. Add your own services and prices freely. A call-out fee for on-site jobs can be set in `panda_laundry.onsite_fee` (default 0). The app keeps the two kinds in separate orders. Create staff in *Riders* with role **Cleaner / field staff**; they sign in to the app, see their jobs under **My Jobs**, and tap Start job / Job completed (and record cash collected). Customers can see the cleaner on the map while they are on the way.
+
 ### Paystack online payments
 Set system parameters (Settings -> Technical -> System Parameters):
 - `panda_laundry.paystack_secret` = your Paystack **secret** key (`sk_live_...` / `sk_test_...`)

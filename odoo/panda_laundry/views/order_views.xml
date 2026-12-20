@@ -33,16 +33,17 @@
             <form>
                 <header>
                     <button name="action_confirm" type="object" string="Confirm" class="btn-primary" invisible="state != 'draft'"/>
-                    <button name="action_pick_up" type="object" string="Picked Up" class="btn-primary" invisible="state != 'confirmed'"/>
-                    <button name="action_start_wash" type="object" string="Start Washing" class="btn-primary" invisible="state not in ('confirmed','picked_up')"/>
+                    <button name="action_start_job" type="object" string="Start Job" class="btn-primary" invisible="state != 'confirmed' or delivery_mode != 'onsite'"/>
+                    <button name="action_pick_up" type="object" string="Picked Up" class="btn-primary" invisible="state != 'confirmed' or delivery_mode == 'onsite'"/>
+                    <button name="action_start_wash" type="object" string="Start Washing" class="btn-primary" invisible="state not in ('confirmed','picked_up') or delivery_mode == 'onsite'"/>
                     <button name="action_ready" type="object" string="Mark Ready" class="btn-primary" invisible="state != 'washing'"/>
                     <button name="action_out_for_delivery" type="object" string="Out for Delivery" class="btn-primary" invisible="state != 'ready' or delivery_mode != 'pickup_delivery'"/>
-                    <button name="action_done" type="object" string="Complete" class="btn-primary" invisible="state not in ('ready','out_for_delivery')"/>
+                    <button name="action_done" type="object" string="Complete" class="btn-primary" invisible="state not in ('ready','out_for_delivery','in_progress')"/>
                     <button name="action_mark_paid" type="object" string="Mark Paid" invisible="payment_state == 'paid' or state == 'cancelled'"/>
                     <button name="action_create_invoice" type="object" string="Create Invoice" invisible="invoice_id or state == 'cancelled'"/>
                     <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('draft','confirmed')"/>
                     <button name="action_reset_draft" type="object" string="Reset to Requested" invisible="state != 'cancelled'"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,picked_up,washing,ready,out_for_delivery,done"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,in_progress,picked_up,washing,ready,out_for_delivery,done"/>
                 </header>
                 <sheet>
                     <div class="oe_title"><h1><field name="name"/></h1></div>
@@ -50,10 +51,10 @@
                         <group>
                             <field name="partner_id"/>
                             <field name="delivery_mode"/>
-                            <field name="pickup_address" invisible="delivery_mode != 'pickup_delivery'"/>
+                            <field name="pickup_address" string="Address" invisible="delivery_mode == 'drop_off'"/>
                             <field name="pickup_datetime"/>
                             <field name="branch_id"/>
-                            <field name="rider_id" invisible="delivery_mode != 'pickup_delivery'"/>
+                            <field name="rider_id" string="Rider / Cleaner" invisible="delivery_mode == 'drop_off'"/>
                         </group>
                         <group>
                             <field name="payment_method"/><field name="payment_state"/>

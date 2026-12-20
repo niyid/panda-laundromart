@@ -10,4 +10,8 @@
         <field name="key">panda_laundry.delivery_fee</field>
         <field name="value">1500</field>
     </record>
+    <record id="param_onsite_fee" model="ir.config_parameter">
+        <field name="key">panda_laundry.onsite_fee</field>
+        <field name="value">0</field>
+    </record>
 </odoo>

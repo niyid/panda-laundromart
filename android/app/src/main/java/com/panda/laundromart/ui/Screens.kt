@@ -33,8 +33,13 @@ import java.time.format.DateTimeFormatter
 fun ServicesScreen(vm: PandaViewModel, onContinue: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         if (vm.services.isEmpty()) { Centered("No services available yet. Pull to retry from My Orders."); return }
+        var type by remember { mutableStateOf("facility") }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(type == "facility", { type = "facility" }, label = { Text("Laundry & item care") })
+            FilterChip(type == "onsite", { type = "onsite" }, label = { Text("Cleaning at your place") })
+        }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(vm.services, key = { it.id }) { ServiceCard(it, vm.qtyOf(it)) { q -> vm.setQty(it, q) } }
+            items(vm.services.filter { it.fulfilment == type }, key = { it.id }) { ServiceCard(it, vm.qtyOf(it)) { q -> vm.setQty(it, q) } }
         }
         if (vm.cart.isNotEmpty()) {
             Surface(shadowElevation = 8.dp) {
@@ -43,6 +48,7 @@ fun ServicesScreen(vm: PandaViewModel, onContinue: () -> Unit) {
                         Text("${vm.cart.size} service(s)", style = MaterialTheme.typography.labelMedium)
                         Text(money(vm.itemsTotal()), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
                     }
+                    TextButton({ vm.cart.clear() }) { Text("Clear") }
                     Button(onContinue) { Text("Checkout") }
                 }
             }
@@ -52,15 +58,15 @@ fun ServicesScreen(vm: PandaViewModel, onContinue: () -> Unit) {
 
 @Composable
 private fun ServiceCard(s: Service, qty: Double, onQty: (Double) -> Unit) {
-    val step = if (s.unit == "kg") 0.5 else 1.0
+    val step = if (s.unit == "kg" || s.unit == "hour") 0.5 else 1.0
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row {
                 Text(s.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("${money(s.price)}/${s.unit}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text("${money(s.price)}/${unitLabel(s.unit)}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
             if (s.description.isNotBlank()) Text(s.description, style = MaterialTheme.typography.bodySmall)
-            Text("Ready in ~${s.turnaround_hours}h", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            Text(if (s.fulfilment == "onsite") "We can usually attend within ~${s.turnaround_hours}h" else "Ready in ~${s.turnaround_hours}h", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ onQty((qty - step).coerceAtLeast(0.0)) }, enabled = qty > 0) { Icon(Icons.Default.Remove, "less") }
                 Text(if (qty % 1.0 == 0.0) qty.toInt().toString() else qty.toString(), Modifier.widthIn(min = 36.dp))
@@ -79,7 +85,9 @@ fun CheckoutScreen(vm: PandaViewModel, onBack: () -> Unit, onPlaced: () -> Unit,
     var slot by remember { mutableStateOf(0) }
     var notes by remember { mutableStateOf("") }
     val slots = listOf("ASAP (in ~2 hours)", "Today 6 PM", "Tomorrow 9 AM", "Tomorrow 3 PM")
-    val fee = if (mode == "pickup_delivery") vm.deliveryFee else 0.0
+    val onsite = vm.cartIsOnsite()
+    val effMode = if (onsite) "onsite" else mode
+    val fee = if (onsite) vm.onsiteFee else if (mode == "pickup_delivery") vm.deliveryFee else 0.0
     val branch = vm.branchId ?: vm.branches.firstOrNull()?.id
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -88,12 +96,14 @@ fun CheckoutScreen(vm: PandaViewModel, onBack: () -> Unit, onPlaced: () -> Unit,
             Text("Branch", style = MaterialTheme.typography.titleMedium)
             vm.branches.forEach { b -> Choice(b.name, branch == b.id) { vm.branchId = b.id } }
         }
-        Text("How should we handle it?", style = MaterialTheme.typography.titleMedium)
-        Choice("Pickup & delivery (+${money(vm.deliveryFee)})", mode == "pickup_delivery") { mode = "pickup_delivery" }
-        Choice("I'll drop off & collect", mode == "drop_off") { mode = "drop_off" }
-        if (mode == "pickup_delivery") {
-            OutlinedTextField(address, { address = it }, label = { Text("Pickup & delivery address") }, modifier = Modifier.fillMaxWidth())
-            Text("Pickup time", style = MaterialTheme.typography.titleSmall)
+        if (!onsite) {
+            Text("How should we handle it?", style = MaterialTheme.typography.titleMedium)
+            Choice("Pickup & delivery (+${money(vm.deliveryFee)})", mode == "pickup_delivery") { mode = "pickup_delivery" }
+            Choice("I'll drop off & collect", mode == "drop_off") { mode = "drop_off" }
+        }
+        if (onsite || mode == "pickup_delivery") {
+            OutlinedTextField(address, { address = it }, label = { Text(if (onsite) "Address where we should clean" else "Pickup & delivery address") }, modifier = Modifier.fillMaxWidth())
+            Text(if (onsite) "Preferred visit time" else "Pickup time", style = MaterialTheme.typography.titleSmall)
             slots.forEachIndexed { i, label -> Choice(label, slot == i) { slot = i } }
         }
         Text("Payment", style = MaterialTheme.typography.titleMedium)
@@ -103,11 +113,11 @@ fun CheckoutScreen(vm: PandaViewModel, onBack: () -> Unit, onPlaced: () -> Unit,
         OutlinedTextField(notes, { notes = it }, label = { Text("Notes (stains, fragile items…)") }, modifier = Modifier.fillMaxWidth())
         HorizontalDivider()
         Row { Text("Items", Modifier.weight(1f)); Text(money(vm.itemsTotal())) }
-        Row { Text("Delivery", Modifier.weight(1f)); Text(money(fee)) }
+        Row { Text(if (onsite) "Call-out fee" else "Delivery", Modifier.weight(1f)); Text(money(fee)) }
         Row { Text("Total", Modifier.weight(1f), fontWeight = FontWeight.Bold); Text(money(vm.itemsTotal() + fee), fontWeight = FontWeight.Bold) }
         Button(
             onClick = {
-                vm.placeOrder(mode, address, if (mode == "pickup_delivery") pickupTime(slot) else null,
+                vm.placeOrder(effMode, address, if (onsite || mode == "pickup_delivery") pickupTime(slot) else null,
                     payment, notes, branch, openUrl, onPlaced)
             },
             enabled = !vm.loading && vm.cart.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -137,6 +147,7 @@ private fun pickupTime(slot: Int): String {
 
 // ---------- Orders & tracking ----------
 private val STEPS = listOf("draft", "confirmed", "picked_up", "washing", "ready", "out_for_delivery", "done")
+private val ONSITE_STEPS = listOf("draft", "confirmed", "in_progress", "done")
 
 @Composable
 fun OrdersScreen(vm: PandaViewModel, openUrl: (String) -> Unit) {
@@ -164,15 +175,15 @@ private fun OrderCard(o: Order, onCancel: () -> Unit, onPay: () -> Unit) {
             }
             if (o.branch.isNotBlank()) Text(o.branch, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             if (o.state != "cancelled") {
-                val steps = if (o.delivery_mode == "drop_off") STEPS - "out_for_delivery" else STEPS
+                val steps = when (o.delivery_mode) { "onsite" -> ONSITE_STEPS; "drop_off" -> STEPS - "out_for_delivery"; else -> STEPS }
                 val idx = steps.indexOf(o.state).coerceAtLeast(0)
                 LinearProgressIndicator(progress = { (idx + 1f) / steps.size }, modifier = Modifier.fillMaxWidth())
             }
-            o.lines.forEach { Text("${it.service} × ${if (it.qty % 1.0 == 0.0) it.qty.toInt() else it.qty} ${it.unit}", style = MaterialTheme.typography.bodySmall) }
+            o.lines.forEach { Text("${it.service} × ${if (it.qty % 1.0 == 0.0) it.qty.toInt() else it.qty} ${unitLabel(it.unit)}", style = MaterialTheme.typography.bodySmall) }
             o.rider?.let { r ->
                 Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
                     Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                        Text("Your rider: ${r.name}", fontWeight = FontWeight.SemiBold)
+                        Text("Your ${if (r.role == "cleaner") "cleaner" else "rider"}: ${r.name}", fontWeight = FontWeight.SemiBold)
                         Row {
                             if (r.phone.isNotBlank()) TextButton({ ctx.launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${r.phone}"))) }) { Text("Call") }
                             if (r.latitude != null && r.longitude != null) TextButton({

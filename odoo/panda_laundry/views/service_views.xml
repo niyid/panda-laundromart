@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <list>
                 <field name="sequence" widget="handle"/>
-                <field name="name"/><field name="category"/><field name="unit"/>
+                <field name="name"/><field name="fulfilment"/><field name="category"/><field name="unit"/>
                 <field name="price"/><field name="turnaround_hours"/><field name="active" column_invisible="1"/>
             </list>
         </field>
@@ -19,7 +19,7 @@
                 <sheet>
                     <field name="image" widget="image" class="oe_avatar"/>
                     <group>
-                        <group><field name="name"/><field name="category"/><field name="unit"/></group>
+                        <group><field name="name"/><field name="fulfilment"/><field name="category"/><field name="unit"/></group>
                         <group><field name="price"/><field name="turnaround_hours"/><field name="active"/></group>
                     </group>
                     <field name="description" placeholder="Shown to customers in the app"/>
