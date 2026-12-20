@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="branch_main" model="panda.branch">
+        <field name="name">Main Branch</field>
+        <field name="code">MAIN</field>
+    </record>
+</odoo>

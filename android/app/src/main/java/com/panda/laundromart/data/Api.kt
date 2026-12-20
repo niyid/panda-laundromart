@@ -20,6 +20,12 @@ interface PandaApi {
     @GET("orders") suspend fun orders(): OrdersResp
     @POST("orders/create") suspend fun createOrder(@Body b: CreateOrderReq): OrderResp
     @POST("orders/{id}/cancel") suspend fun cancel(@Path("id") id: Int): OrderResp
+    @GET("branches") suspend fun branches(): BranchesResp
+    @POST("orders/{id}/pay") suspend fun pay(@Path("id") id: Int): PayResp
+    @POST("orders/{id}/pay/verify") suspend fun verifyPay(@Path("id") id: Int): OrderResp
+    @GET("rider/orders") suspend fun riderOrders(): OrdersResp
+    @POST("rider/location") suspend fun riderLocation(@Body b: LocationReq): Ok
+    @POST("rider/orders/{id}/advance") suspend fun riderAdvance(@Path("id") id: Int, @Body b: AdvanceReq): OrderResp
 }
 
 class TokenStore(context: Context) {

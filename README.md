@@ -13,11 +13,29 @@ android/              Android app (Kotlin, Jetpack Compose) using the Panda logo
 5. Serve Odoo over HTTPS in production (reverse proxy) and set `dbfilter` / `--db-filter` so the API can resolve the database.
 
 ### REST API (`/panda/api`, Bearer token)
-`POST auth/register`, `POST auth/login`, `GET services`, `GET|POST profile`, `GET orders`, `POST orders/create`, `GET orders/<id>`, `POST orders/<id>/cancel`.
+Customer: `POST auth/register`, `POST auth/login`, `GET services`, `GET branches`, `GET|POST profile`, `GET orders`, `POST orders/create`, `POST orders/<id>/cancel`, `POST orders/<id>/pay`, `POST orders/<id>/pay/verify`.
+Rider: `GET rider/orders`, `POST rider/location`, `POST rider/orders/<id>/advance`.
+Webhook: `POST /panda/paystack/webhook`.
+
+### Branches & riders
+*Panda Laundry -> Configuration -> Branches* (a "Main Branch" is created for you; customers pick a branch in the app when there is more than one).
+*Panda Laundry -> Riders*: create a rider, link a **Login User** (create a portal user for them first). That person signs in to the same Panda app and gets a **Deliveries** tab. Assign the rider on the order; an order can't go "Out for Delivery" without one. Customers see the rider's name, phone and live position while the order is `Confirmed` (pickup) or `Out for Delivery`. Position is shared while the rider keeps the Deliveries screen open.
+
+### Paystack online payments
+Set system parameters (Settings -> Technical -> System Parameters):
+- `panda_laundry.paystack_secret` = your Paystack **secret** key (`sk_live_...` / `sk_test_...`)
+- `panda_laundry.paystack_callback` (optional) = page to return to after paying; defaults to `<web.base.url>/panda/pay/return`
+
+In the Paystack dashboard (Settings -> API Keys & Webhooks) set the webhook URL to `https://YOUR-ODOO-DOMAIN/panda/paystack/webhook`. Orders are marked paid only after the amount and currency match what Paystack reports; the app also verifies on return, so the webhook is a safety net.
+
+### Push notifications (Firebase)
+1. Create a Firebase project, add an Android app with package `com.panda.laundromart`, download `google-services.json` into `android/app/` (it is git-ignored).
+2. Firebase console -> Project settings -> Service accounts -> *Generate new private key*. Paste the **entire JSON** into system parameter `panda_laundry.fcm_service_account`.
+3. Rebuild the app. Customers get a push at every order status change and on payment. Without these steps the app and server work normally, just without pushes.
 
 ## 2. Android
 Open `android/` in Android Studio (Koala+), let it sync (it creates the Gradle wrapper), run. Debug builds talk to `http://10.0.2.2:8069/panda/api/` (emulator → your PC). Set the production URL in `app/build.gradle.kts` (`release` block).
 
-## Not yet included (natural next steps)
-Online card payment gateway, Firebase push (device token is already stored on the partner), live map/rider tracking, multi-branch support.
-Note: I wrote this against Odoo 20's documented changes but could not run it against a live Odoo 20 instance here, so do a first install on a test database.
+## Not yet included
+Per-branch staff permissions (staff currently see all branches), turn-by-turn rider routing, background location sharing for riders (the app shares only while the Deliveries screen is open).
+Note: written against Odoo 20's documented changes but not run against a live Odoo 20 or built in Android Studio here, so do a first install on a test database and a first Gradle sync before relying on it.

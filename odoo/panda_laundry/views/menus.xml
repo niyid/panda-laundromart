@@ -2,7 +2,9 @@
 <odoo>
     <menuitem id="menu_panda_root" name="Panda Laundry" web_icon="panda_laundry,static/description/icon.png" sequence="40"/>
     <menuitem id="menu_panda_orders" name="Orders" parent="menu_panda_root" action="action_panda_order" sequence="10"/>
+    <menuitem id="menu_panda_riders" name="Riders" parent="menu_panda_root" action="action_panda_rider" sequence="20"/>
     <menuitem id="menu_panda_config" name="Configuration" parent="menu_panda_root" sequence="90"/>
     <menuitem id="menu_panda_services" name="Services &amp; Pricing" parent="menu_panda_config" action="action_panda_service" sequence="10"/>
+    <menuitem id="menu_panda_branches" name="Branches" parent="menu_panda_config" action="action_panda_branch" sequence="5"/>
     <menuitem id="menu_panda_machines" name="Machines" parent="menu_panda_config" action="action_panda_machine" sequence="20"/>
 </odoo>

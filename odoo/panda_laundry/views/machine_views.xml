@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <list editable="bottom">
                 <field name="name"/><field name="machine_type"/><field name="capacity_kg"/>
-                <field name="state"/><field name="order_id"/>
+                <field name="branch_id"/><field name="state"/><field name="order_id"/>
             </list>
         </field>
     </record>

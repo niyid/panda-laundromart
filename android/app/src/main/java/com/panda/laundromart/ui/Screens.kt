@@ -15,6 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.panda.laundromart.data.Order
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.delay
 import com.panda.laundromart.data.Service
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -65,7 +72,7 @@ private fun ServiceCard(s: Service, qty: Double, onQty: (Double) -> Unit) {
 
 // ---------- Checkout ----------
 @Composable
-fun CheckoutScreen(vm: PandaViewModel, onBack: () -> Unit, onPlaced: () -> Unit) {
+fun CheckoutScreen(vm: PandaViewModel, onBack: () -> Unit, onPlaced: () -> Unit, openUrl: (String) -> Unit) {
     var mode by remember { mutableStateOf("pickup_delivery") }
     var address by remember { mutableStateOf(vm.profile?.address ?: "") }
     var payment by remember { mutableStateOf("cash") }
@@ -73,9 +80,14 @@ fun CheckoutScreen(vm: PandaViewModel, onBack: () -> Unit, onPlaced: () -> Unit)
     var notes by remember { mutableStateOf("") }
     val slots = listOf("ASAP (in ~2 hours)", "Today 6 PM", "Tomorrow 9 AM", "Tomorrow 3 PM")
     val fee = if (mode == "pickup_delivery") vm.deliveryFee else 0.0
+    val branch = vm.branchId ?: vm.branches.firstOrNull()?.id
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onBack) { Icon(Icons.Default.ArrowBack, null); Spacer(Modifier.width(4.dp)); Text("Back to services") }
+        if (vm.branches.size > 1) {
+            Text("Branch", style = MaterialTheme.typography.titleMedium)
+            vm.branches.forEach { b -> Choice(b.name, branch == b.id) { vm.branchId = b.id } }
+        }
         Text("How should we handle it?", style = MaterialTheme.typography.titleMedium)
         Choice("Pickup & delivery (+${money(vm.deliveryFee)})", mode == "pickup_delivery") { mode = "pickup_delivery" }
         Choice("I'll drop off & collect", mode == "drop_off") { mode = "drop_off" }
@@ -85,7 +97,7 @@ fun CheckoutScreen(vm: PandaViewModel, onBack: () -> Unit, onPlaced: () -> Unit)
             slots.forEachIndexed { i, label -> Choice(label, slot == i) { slot = i } }
         }
         Text("Payment", style = MaterialTheme.typography.titleMedium)
-        listOf("cash" to "Cash on delivery", "transfer" to "Bank transfer", "card" to "Card").forEach { (k, l) ->
+        listOf("cash" to "Cash on delivery", "card" to "Pay now online (Paystack)", "transfer" to "Bank transfer").forEach { (k, l) ->
             Choice(l, payment == k) { payment = k }
         }
         OutlinedTextField(notes, { notes = it }, label = { Text("Notes (stains, fragile items…)") }, modifier = Modifier.fillMaxWidth())
@@ -94,9 +106,12 @@ fun CheckoutScreen(vm: PandaViewModel, onBack: () -> Unit, onPlaced: () -> Unit)
         Row { Text("Delivery", Modifier.weight(1f)); Text(money(fee)) }
         Row { Text("Total", Modifier.weight(1f), fontWeight = FontWeight.Bold); Text(money(vm.itemsTotal() + fee), fontWeight = FontWeight.Bold) }
         Button(
-            onClick = { vm.placeOrder(mode, address, if (mode == "pickup_delivery") pickupTime(slot) else null, payment, notes, onPlaced) },
+            onClick = {
+                vm.placeOrder(mode, address, if (mode == "pickup_delivery") pickupTime(slot) else null,
+                    payment, notes, branch, openUrl, onPlaced)
+            },
             enabled = !vm.loading && vm.cart.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text("Place order") }
+        ) { Text(if (payment == "card") "Place order & pay" else "Place order") }
     }
 }
 
@@ -124,34 +139,58 @@ private fun pickupTime(slot: Int): String {
 private val STEPS = listOf("draft", "confirmed", "picked_up", "washing", "ready", "out_for_delivery", "done")
 
 @Composable
-fun OrdersScreen(vm: PandaViewModel) {
-    LaunchedEffect(Unit) { vm.refreshOrders() }
+fun OrdersScreen(vm: PandaViewModel, openUrl: (String) -> Unit) {
+    // Poll quietly so rider position and status stay fresh while this tab is visible.
+    LaunchedEffect(Unit) { while (true) { vm.refreshOrders(silent = true); delay(15_000) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.verifyPending() }
     if (vm.orders.isEmpty()) { Centered("No orders yet. Start a new order and the Panda will take it from here! 🐼"); return }
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(vm.orders, key = { it.id }) { OrderCard(it, onCancel = { vm.cancelOrder(it.id) }) }
+        items(vm.orders, key = { it.id }) {
+            OrderCard(it, onCancel = { vm.cancelOrder(it.id) }, onPay = { vm.payOrder(it.id, openUrl) })
+        }
     }
 }
 
+private fun Context.launch(intent: Intent) { runCatching { startActivity(intent) } }
+
 @Composable
-private fun OrderCard(o: Order, onCancel: () -> Unit) {
+private fun OrderCard(o: Order, onCancel: () -> Unit, onPay: () -> Unit) {
+    val ctx = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(o.name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
                 AssistChip({}, label = { Text(o.state_label) })
             }
+            if (o.branch.isNotBlank()) Text(o.branch, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             if (o.state != "cancelled") {
-                val idx = STEPS.indexOf(o.state).coerceAtLeast(0)
                 val steps = if (o.delivery_mode == "drop_off") STEPS - "out_for_delivery" else STEPS
-                LinearProgressIndicator(progress = { (steps.indexOf(o.state).coerceAtLeast(idx.coerceAtMost(steps.size - 1)) + 1f) / steps.size },
-                    modifier = Modifier.fillMaxWidth())
+                val idx = steps.indexOf(o.state).coerceAtLeast(0)
+                LinearProgressIndicator(progress = { (idx + 1f) / steps.size }, modifier = Modifier.fillMaxWidth())
             }
             o.lines.forEach { Text("${it.service} × ${if (it.qty % 1.0 == 0.0) it.qty.toInt() else it.qty} ${it.unit}", style = MaterialTheme.typography.bodySmall) }
+            o.rider?.let { r ->
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                        Text("Your rider: ${r.name}", fontWeight = FontWeight.SemiBold)
+                        Row {
+                            if (r.phone.isNotBlank()) TextButton({ ctx.launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${r.phone}"))) }) { Text("Call") }
+                            if (r.latitude != null && r.longitude != null) TextButton({
+                                ctx.launch(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${r.latitude},${r.longitude}?q=${r.latitude},${r.longitude}(Rider)")))
+                            }) { Text("Track on map") }
+                        }
+                    }
+                }
+            }
             Row {
                 Text("Total ${money(o.amount_total)}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                 Text(if (o.payment_state == "paid") "Paid ✓" else "Unpaid", color = MaterialTheme.colorScheme.outline)
             }
-            if (o.state == "draft" || o.state == "confirmed") TextButton(onCancel) { Text("Cancel order") }
+            Row {
+                if (o.payment_state == "unpaid" && o.payment_method == "card" && o.state != "cancelled")
+                    Button(onPay) { Text("Pay now") }
+                if (o.state == "draft" || o.state == "confirmed") TextButton(onCancel) { Text("Cancel order") }
+            }
         }
     }
 }

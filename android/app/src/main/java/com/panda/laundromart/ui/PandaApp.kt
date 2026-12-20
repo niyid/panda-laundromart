@@ -15,6 +15,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.panda.laundromart.R
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +70,7 @@ fun AuthScreen(vm: PandaViewModel) {
 private enum class Tab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     New("New Order", Icons.Default.LocalLaundryService),
     Orders("My Orders", Icons.Default.Receipt),
+    Rider("Deliveries", Icons.Default.LocalShipping),
     Profile("Profile", Icons.Default.Person),
 }
 
@@ -75,6 +79,8 @@ private enum class Tab(val label: String, val icon: androidx.compose.ui.graphics
 private fun MainShell(vm: PandaViewModel) {
     var tab by remember { mutableStateOf(Tab.New) }
     var checkout by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val openUrl: (String) -> Unit = { url -> runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -89,7 +95,7 @@ private fun MainShell(vm: PandaViewModel) {
         },
         bottomBar = {
             NavigationBar {
-                Tab.values().forEach {
+                Tab.values().filter { it != Tab.Rider || vm.profile?.is_rider == true }.forEach {
                     NavigationBarItem(tab == it, { tab = it; checkout = false },
                         icon = { Icon(it.icon, it.label) }, label = { Text(it.label) })
                 }
@@ -98,9 +104,10 @@ private fun MainShell(vm: PandaViewModel) {
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when {
-                tab == Tab.New && checkout -> CheckoutScreen(vm, onBack = { checkout = false }, onPlaced = { checkout = false; tab = Tab.Orders })
+                tab == Tab.New && checkout -> CheckoutScreen(vm, onBack = { checkout = false }, onPlaced = { checkout = false; tab = Tab.Orders }, openUrl = openUrl)
                 tab == Tab.New -> ServicesScreen(vm, onContinue = { checkout = true })
-                tab == Tab.Orders -> OrdersScreen(vm)
+                tab == Tab.Orders -> OrdersScreen(vm, openUrl)
+                tab == Tab.Rider -> RiderScreen(vm)
                 else -> ProfileScreen(vm)
             }
         }

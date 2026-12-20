@@ -1,5 +1,12 @@
+import logging
+import secrets
+
+import requests
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 STATES = [
     ('draft', 'Requested'),
@@ -51,6 +58,10 @@ class PandaOrder(models.Model):
     points_awarded = fields.Integer(readonly=True, copy=False)
     machine_ids = fields.One2many('panda.machine', 'order_id', string='Machines')
     source = fields.Selection([('app', 'Android App'), ('backoffice', 'Back Office')], default='backoffice')
+    branch_id = fields.Many2one('panda.branch', string='Branch', tracking=True, index=True,
+                                default=lambda s: s.env['panda.branch'].search([], limit=1))
+    rider_id = fields.Many2one('panda.rider', string='Rider', tracking=True)
+    paystack_reference = fields.Char(readonly=True, copy=False)
 
     @api.depends('line_ids.subtotal', 'delivery_fee')
     def _compute_amounts(self):
@@ -82,6 +93,8 @@ class PandaOrder(models.Model):
             if msg:
                 rec.message_post(body=msg, partner_ids=rec.partner_id.ids, message_type='comment',
                                  subtype_xmlid='mail.mt_comment')
+                self.env['panda.push'].notify_partner(
+                    rec.partner_id, f'Order {rec.name}', msg, {'order_id': rec.id, 'state': new_state})
 
     def action_confirm(self):
         for rec in self:
@@ -100,6 +113,9 @@ class PandaOrder(models.Model):
         self.machine_ids.write({'state': 'available', 'order_id': False})
 
     def action_out_for_delivery(self):
+        for rec in self:
+            if rec.delivery_mode == 'pickup_delivery' and not rec.rider_id:
+                raise UserError(f"Assign a rider to {rec.name} before sending it out for delivery.")
         self._set_state('out_for_delivery', ['ready'])
 
     def action_done(self):
@@ -137,7 +153,81 @@ class PandaOrder(models.Model):
         return {'type': 'ir.actions.act_window', 'res_model': 'account.move', 'res_id': self.invoice_id.id,
                 'view_mode': 'form'}
 
+    # ---- Paystack ----
+    def _paystack_secret(self):
+        key = self.env['ir.config_parameter'].sudo().get_param('panda_laundry.paystack_secret')
+        if not key:
+            raise UserError("Online payment is not configured.")
+        return key
+
+    def paystack_initialize(self):
+        """Start a Paystack transaction; returns (authorization_url, reference)."""
+        self.ensure_one()
+        if self.payment_state == 'paid':
+            raise UserError("This order is already paid.")
+        if self.state == 'cancelled':
+            raise UserError("This order was cancelled.")
+        if not self.partner_id.email:
+            raise UserError("The customer needs an email address to pay online.")
+        icp = self.env['ir.config_parameter'].sudo()
+        callback = icp.get_param('panda_laundry.paystack_callback') or f"{icp.get_param('web.base.url')}/panda/pay/return"
+        reference = f"{self.name.replace('/', '-')}-{secrets.token_hex(4)}"
+        try:
+            resp = requests.post('https://api.paystack.co/transaction/initialize', timeout=15,
+                                 headers={'Authorization': f'Bearer {self._paystack_secret()}'}, json={
+                                     'email': self.partner_id.email, 'reference': reference,
+                                     'amount': int(round(self.amount_total * 100)),
+                                     'currency': self.currency_id.name, 'callback_url': callback,
+                                     'metadata': {'order_id': self.id, 'order': self.name}})
+            body = resp.json()
+        except (requests.RequestException, ValueError):
+            _logger.exception('Paystack initialize failed')
+            raise UserError("Could not reach the payment provider. Please try again.")
+        if not resp.ok or not body.get('status'):
+            _logger.warning('Paystack initialize rejected: %s', resp.text[:300])
+            raise UserError("The payment provider rejected the request.")
+        self.write({'paystack_reference': reference, 'payment_method': 'card'})
+        return body['data']['authorization_url'], reference
+
+    def paystack_verify(self):
+        """Ask Paystack about the latest reference; marks the order paid on success."""
+        self.ensure_one()
+        if self.payment_state == 'paid' or not self.paystack_reference:
+            return self.payment_state == 'paid'
+        try:
+            resp = requests.get(f'https://api.paystack.co/transaction/verify/{self.paystack_reference}', timeout=15,
+                                headers={'Authorization': f'Bearer {self._paystack_secret()}'})
+            body = resp.json()
+        except (requests.RequestException, ValueError):
+            raise UserError("Could not reach the payment provider. Please try again.")
+        return bool(resp.ok and body.get('status')) and self._paystack_confirm(body.get('data') or {})
+
+    def _paystack_confirm(self, data):
+        """Mark paid only if Paystack says success AND amount/currency match the order."""
+        self.ensure_one()
+        if data.get('status') != 'success':
+            return False
+        if data.get('amount') != int(round(self.amount_total * 100)) or data.get('currency') != self.currency_id.name:
+            _logger.warning('Paystack amount mismatch on %s: %s', self.name, data)
+            return False
+        if self.payment_state != 'paid':
+            self.payment_state = 'paid'
+            self.message_post(body=f"Payment received via Paystack (ref {data.get('reference')}).")
+            self.env['panda.push'].notify_partner(self.partner_id, f'Order {self.name}', 'Payment received. Thank you!',
+                                                  {'order_id': self.id})
+        return True
+
     # ---- API serialization ----
+    def _rider_api(self):
+        self.ensure_one()
+        if not self.rider_id:
+            return None
+        data = self.rider_id.to_api()
+        # Share live position only while the rider is heading to / from the customer.
+        if self.state not in ('confirmed', 'out_for_delivery') or self.delivery_mode != 'pickup_delivery':
+            data['latitude'] = data['longitude'] = data['updated'] = None
+        return data
+
     def to_api(self):
         self.ensure_one()
         labels = dict(STATES)
@@ -148,6 +238,8 @@ class PandaOrder(models.Model):
             'notes': self.notes or '', 'delivery_fee': self.delivery_fee, 'amount_total': self.amount_total,
             'payment_method': self.payment_method, 'payment_state': self.payment_state,
             'created': fields.Datetime.to_string(self.create_date),
+            'branch': self.branch_id.name or '',
+            'rider': self._rider_api(),
             'lines': [{'service': l.service_id.name, 'unit': l.service_id.unit, 'qty': l.qty,
                        'price_unit': l.price_unit, 'subtotal': l.subtotal} for l in self.line_ids],
         }

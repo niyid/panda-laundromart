@@ -50,7 +50,9 @@ def _auth(func):
 def _profile(partner):
     return {'id': partner.id, 'name': partner.name, 'email': partner.email or '',
             'phone': partner.phone or '', 'points': partner.panda_points,
-            'address': partner.street or ''}
+            'address': partner.street or '',
+            'is_rider': bool(request.env['panda.rider'].sudo().search_count(
+                [('user_id.partner_id', '=', partner.id)]))}
 
 
 class PandaApi(http.Controller):
@@ -103,6 +105,11 @@ class PandaApi(http.Controller):
             'id': s.id, 'name': s.name, 'category': s.category, 'unit': s.unit, 'price': s.price,
             'description': s.description or '', 'turnaround_hours': s.turnaround_hours,
         } for s in services]})
+
+    @http.route(f'{BASE}/branches', type='http', auth='public', methods=['GET'], csrf=False)
+    def branches(self):
+        return _json({'branches': [{'id': b.id, 'name': b.name, 'address': b.address or '', 'phone': b.phone or ''}
+                                   for b in request.env['panda.branch'].sudo().search([])]})
 
     # ---------------- profile ----------------
     @http.route(f'{BASE}/profile', type='http', auth='public', methods=['GET', 'POST'], csrf=False)
@@ -160,8 +167,14 @@ class PandaApi(http.Controller):
         method = data.get('payment_method', 'cash')
         if method not in ('cash', 'transfer', 'card'):
             return _error('Invalid payment method')
+        Branch = request.env['panda.branch'].sudo()
+        try:
+            branch = Branch.browse(int(data.get('branch_id') or 0)).exists()
+        except (TypeError, ValueError):
+            branch = Branch
+        branch = branch or Branch.search([], limit=1)
         order = request.env['panda.order'].sudo().create({
-            'partner_id': partner.id, 'line_ids': lines, 'delivery_mode': mode,
+            'branch_id': branch.id, 'partner_id': partner.id, 'line_ids': lines, 'delivery_mode': mode,
             'pickup_address': address, 'pickup_datetime': pickup, 'notes': data.get('notes'),
             'delivery_fee': fee, 'payment_method': method, 'source': 'app',
         })

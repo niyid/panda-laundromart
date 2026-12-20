@@ -52,11 +52,13 @@
                             <field name="delivery_mode"/>
                             <field name="pickup_address" invisible="delivery_mode != 'pickup_delivery'"/>
                             <field name="pickup_datetime"/>
+                            <field name="branch_id"/>
+                            <field name="rider_id" invisible="delivery_mode != 'pickup_delivery'"/>
                         </group>
                         <group>
                             <field name="payment_method"/><field name="payment_state"/>
                             <field name="invoice_id" invisible="not invoice_id"/>
-                            <field name="source"/><field name="points_awarded"/>
+                            <field name="source"/><field name="points_awarded"/><field name="paystack_reference" invisible="not paystack_reference"/>
                             <field name="currency_id" invisible="1"/>
                         </group>
                     </group>
@@ -87,11 +89,11 @@
         <field name="model">panda.order</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name"/><field name="partner_id"/>
+                <field name="name"/><field name="partner_id"/><field name="branch_id"/><field name="rider_id"/>
                 <filter name="active_orders" string="In Progress" domain="[('state','not in',('done','cancelled'))]"/>
                 <filter name="unpaid" string="Unpaid" domain="[('payment_state','=','unpaid'),('state','!=','cancelled')]"/>
                 <filter name="from_app" string="From App" domain="[('source','=','app')]"/>
-                <group><filter name="by_state" string="Status" context="{'group_by':'state'}"/></group>
+                <group><filter name="by_state" string="Status" context="{'group_by':'state'}"/><filter name="by_branch" string="Branch" context="{'group_by':'branch_id'}"/></group>
             </search>
         </field>
     </record>

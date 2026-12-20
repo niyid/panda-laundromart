@@ -12,4 +12,5 @@ class PandaMachine(models.Model):
         ('available', 'Available'), ('busy', 'In use'), ('maintenance', 'Maintenance'),
     ], default='available', required=True)
     order_id = fields.Many2one('panda.order', string='Current Order')
+    branch_id = fields.Many2one('panda.branch')
     note = fields.Text()
