@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="svc_wash_fold" model="panda.service">
+        <field name="name">Wash &amp; Fold</field><field name="category">wash_fold</field>
+        <field name="unit">kg</field><field name="price">1200</field><field name="turnaround_hours">48</field>
+        <field name="description">Everyday laundry washed, dried and neatly folded.</field><field name="sequence">1</field>
+    </record>
+    <record id="svc_wash_iron" model="panda.service">
+        <field name="name">Wash &amp; Iron</field><field name="category">wash_iron</field>
+        <field name="unit">kg</field><field name="price">1800</field><field name="turnaround_hours">48</field>
+        <field name="description">Washed, dried and pressed, returned on hangers.</field><field name="sequence">2</field>
+    </record>
+    <record id="svc_dry_clean" model="panda.service">
+        <field name="name">Dry Cleaning (Suit/Dress)</field><field name="category">dry_clean</field>
+        <field name="unit">piece</field><field name="price">3500</field><field name="turnaround_hours">72</field>
+        <field name="description">Professional dry cleaning for delicate and formal wear.</field><field name="sequence">3</field>
+    </record>
+    <record id="svc_iron" model="panda.service">
+        <field name="name">Ironing Only</field><field name="category">iron</field>
+        <field name="unit">piece</field><field name="price">400</field><field name="turnaround_hours">24</field>
+        <field name="description">Crisp pressing for clothes you have already washed.</field><field name="sequence">4</field>
+    </record>
+    <record id="svc_duvet" model="panda.service">
+        <field name="name">Duvet / Bedding</field><field name="category">bedding</field>
+        <field name="unit">piece</field><field name="price">4500</field><field name="turnaround_hours">72</field>
+        <field name="description">Deep clean for duvets, comforters and heavy bedding.</field><field name="sequence">5</field>
+    </record>
+</odoo>

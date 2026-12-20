@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+access_panda_service_staff,panda.service staff,panda.service,group_panda_staff,r,
+access_panda_service_manager,panda.service manager,panda.service,group_panda_manager,crud,
+access_panda_order_staff,panda.order staff,panda.order,group_panda_staff,crud,
+access_panda_order_line_staff,panda.order.line staff,panda.order.line,group_panda_staff,crud,
+access_panda_machine_staff,panda.machine staff,panda.machine,group_panda_staff,crud,
+access_panda_token_manager,panda.api.token manager,panda.api.token,group_panda_manager,crud,

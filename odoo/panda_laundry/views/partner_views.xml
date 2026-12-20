@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_panda" model="ir.ui.view">
+        <field name="name">res.partner.form.panda</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_panda_orders" type="object" class="oe_stat_button" icon="fa-shopping-basket">
+                    <field name="panda_order_count" widget="statinfo" string="Laundry Orders"/>
+                </button>
+            </div>
+            <xpath expr="//notebook" position="inside">
+                <page string="Panda App">
+                    <group><field name="panda_points"/><field name="panda_fcm_token"/></group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
