@@ -31,3 +31,16 @@ class TestPandaViews(TransactionCase):
         root = self.env.ref('panda_laundry.menu_panda_root')
         names = set(self.env['ir.ui.menu'].search([('id', 'child_of', root.id)]).mapped('name'))
         self.assertTrue({'Orders', 'Riders', 'Branches', 'Services & Pricing', 'Machines'} <= names)
+
+    def test_installing_admin_can_use_panda_immediately(self):
+        from odoo.addons.panda_laundry.hooks import post_init_hook
+        admin = self.env.ref('base.user_admin'); manager = self.env.ref('panda_laundry.group_panda_manager')
+        admin.write({'group_ids': [(3, manager.id)]})              # simulate an install where admin lacks the group
+        post_init_hook(self.env)
+        self.assertIn(manager, admin.group_ids)
+        self.env['panda.order'].with_user(admin).search([])      # no AccessError
+
+    def test_onsite_orders_use_their_own_status_bar(self):
+        arch = self.env['panda.order'].get_view(view_type='form')['arch']
+        self.assertIn('confirmed,in_progress,done', arch)          # on-site: no pickup/wash/delivery steps
+        self.assertIn('confirmed,picked_up,washing,ready,out_for_delivery,done', arch)

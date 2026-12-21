@@ -22,5 +22,6 @@
     ],
     'icon': '/panda_laundry/static/description/icon.png',
     'application': True,
+    'post_init_hook': 'post_init_hook',
     'license': 'LGPL-3',
 }
