@@ -50,7 +50,7 @@ class PandaPush(models.AbstractModel):
     def notify_partner(self, partner, title, body, data=None):
         """Queue a push for after the transaction commits; never raises."""
         token = partner.sudo().panda_fcm_token
-        raw = self.env['ir.config_parameter'].sudo().get_param('panda_laundry.fcm_service_account')
+        raw = self.env['ir.config_parameter'].sudo().get_str('panda_laundry.fcm_service_account')
         if not token or not raw:
             return
         try:

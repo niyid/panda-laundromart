@@ -41,7 +41,7 @@ class PandaPayments(http.Controller):
 
     @http.route('/panda/paystack/webhook', type='http', auth='public', methods=['POST'], csrf=False)
     def webhook(self):
-        secret = request.env['ir.config_parameter'].sudo().get_param('panda_laundry.paystack_secret') or ''
+        secret = request.env['ir.config_parameter'].sudo().get_str('panda_laundry.paystack_secret') or ''
         raw = request.httprequest.get_data()
         expected = hmac.new(secret.encode(), raw, hashlib.sha512).hexdigest()
         given = request.httprequest.headers.get('x-paystack-signature', '')

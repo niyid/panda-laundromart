@@ -162,7 +162,7 @@ class PandaOrder(models.Model):
 
     # ---- Paystack ----
     def _paystack_secret(self):
-        key = self.env['ir.config_parameter'].sudo().get_param('panda_laundry.paystack_secret')
+        key = self.env['ir.config_parameter'].sudo().get_str('panda_laundry.paystack_secret')
         if not key:
             raise UserError("Online payment is not configured.")
         return key
@@ -177,7 +177,7 @@ class PandaOrder(models.Model):
         if not self.partner_id.email:
             raise UserError("The customer needs an email address to pay online.")
         icp = self.env['ir.config_parameter'].sudo()
-        callback = icp.get_param('panda_laundry.paystack_callback') or f"{icp.get_param('web.base.url')}/panda/pay/return"
+        callback = icp.get_str('panda_laundry.paystack_callback') or f"{icp.get_str('web.base.url')}/panda/pay/return"
         reference = f"{self.name.replace('/', '-')}-{secrets.token_hex(4)}"
         try:
             resp = requests.post('https://api.paystack.co/transaction/initialize', timeout=15,

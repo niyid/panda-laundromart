@@ -45,4 +45,15 @@ Open `android/` in Android Studio (Koala+), let it sync (it creates the Gradle w
 
 ## Not yet included
 Per-branch staff permissions (staff currently see all branches), turn-by-turn rider routing, background location sharing for riders (the app shares only while the Deliveries screen is open).
-Note: written against Odoo 20's documented changes but not run against a live Odoo 20 or built in Android Studio here, so do a first install on a test database and a first Gradle sync before relying on it.
+## Testing
+The module ships with 26 automated tests (`odoo/panda_laundry/tests/`): order workflows (laundry and on-site), points, invoicing, rider/cleaner API, Paystack initialise/verify/webhook (HTTP mocked, signature and amount checks), Firebase push (mocked), and form/list/kanban views. Run them with:
+
+```bash
+./odoo-bin -d panda_test -i panda_laundry --test-tags /panda_laundry --stop-after-init \
+  --addons-path=addons,/path/to/panda-laundromart/odoo
+```
+The same command runs in GitHub Actions on every push (`.github/workflows/odoo-tests.yml`). The invoice test skips on a database with no accounting chart; install your country's chart (e.g. `l10n_ng`) for it to run.
+
+## Verification status
+Backend: installed and tested on Odoo 20.0 (PostgreSQL 16, Python 3.12): clean install, upgrade, and all tests passing.
+Android: the Kotlin sources parse cleanly and every API call and JSON field matches the live server, but the app has **not** been compiled with Gradle (needs Android Studio and the Google Maven repository). Do a first Gradle sync and a manual run on a device or emulator before release.

@@ -74,7 +74,6 @@ class PandaApi(http.Controller):
             'name': name, 'login': email, 'email': email, 'password': password,
             'phone': phone, group_field: [(6, 0, portal.ids)],
         })
-        request.env.cr.commit()  # session.authenticate uses its own cursor
         return self._issue(user, email, password, data.get('device'))
 
     @http.route(f'{BASE}/auth/login', type='http', auth='public', methods=['POST'], csrf=False)
@@ -88,11 +87,11 @@ class PandaApi(http.Controller):
 
     def _issue(self, user, email, password, device):
         try:
-            request.session.authenticate(request.db, {'login': email, 'password': password, 'type': 'password'})
+            # Odoo 20: validates the password (incl. brute-force cooldown) without opening a web session.
+            request.env['res.users'].sudo().authenticate(
+                {'login': email, 'password': password, 'type': 'password'}, {})
         except AccessDenied:
             return _error('Invalid email or password', 401)
-        finally:
-            request.session.logout(keep_db=True)  # API is stateless; we use bearer tokens
         token = request.env['panda.api.token']._issue(user, device)
         return _json({'token': token, 'profile': _profile(user.partner_id)})
 
@@ -100,8 +99,8 @@ class PandaApi(http.Controller):
     @http.route(f'{BASE}/services', type='http', auth='public', methods=['GET'], csrf=False)
     def services(self):
         services = request.env['panda.service'].sudo().search([])
-        fee = float(request.env['ir.config_parameter'].sudo().get_param('panda_laundry.delivery_fee', '0'))
-        onsite_fee = float(request.env['ir.config_parameter'].sudo().get_param('panda_laundry.onsite_fee', '0'))
+        fee = float(request.env['ir.config_parameter'].sudo().get_float('panda_laundry.delivery_fee'))
+        onsite_fee = float(request.env['ir.config_parameter'].sudo().get_float('panda_laundry.onsite_fee'))
         return _json({'delivery_fee': fee, 'onsite_fee': onsite_fee, 'services': [{
             'id': s.id, 'name': s.name, 'category': s.category, 'fulfilment': s.fulfilment, 'unit': s.unit, 'price': s.price,
             'description': s.description or '', 'turnaround_hours': s.turnaround_hours,
@@ -164,9 +163,9 @@ class PandaApi(http.Controller):
             return _error('Address is required')
         fee = 0.0
         if mode == 'pickup_delivery':
-            fee = float(icp.get_param('panda_laundry.delivery_fee', '0'))
+            fee = float(icp.get_float('panda_laundry.delivery_fee'))
         elif mode == 'onsite':
-            fee = float(icp.get_param('panda_laundry.onsite_fee', '0'))
+            fee = float(icp.get_float('panda_laundry.onsite_fee'))
         pickup = None
         if data.get('pickup_datetime'):
             try:

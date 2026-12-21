@@ -1,0 +1,28 @@
+name: Odoo 20 tests
+on: [push, pull_request]
+jobs:
+  odoo-module-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: odoo, POSTGRES_PASSWORD: odoo, POSTGRES_DB: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y libpq-dev libldap2-dev libsasl2-dev libxml2-dev libxslt1-dev
+      - name: Get Odoo 20.0
+        run: git clone --depth 1 --branch 20.0 https://github.com/odoo/odoo.git "$HOME/odoo20"
+      - name: Python dependencies
+        run: pip install -r "$HOME/odoo20/requirements.txt"
+      - name: Install panda_laundry and run its tests
+        run: |
+          python "$HOME/odoo20/odoo-bin" \
+            --addons-path="$HOME/odoo20/addons,$HOME/odoo20/odoo/addons,$GITHUB_WORKSPACE/odoo" \
+            --db_host=localhost --db_user=odoo --db_password=odoo \
+            -d panda_ci -i panda_laundry --test-tags /panda_laundry --stop-after-init --log-level=test

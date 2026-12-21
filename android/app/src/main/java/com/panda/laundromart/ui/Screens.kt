@@ -31,8 +31,8 @@ import java.time.format.DateTimeFormatter
 // ---------- Services / cart ----------
 @Composable
 fun ServicesScreen(vm: PandaViewModel, onContinue: () -> Unit) {
+    if (vm.services.isEmpty()) { Centered("No services available yet. Check your connection and reopen the app."); return }
     Column(Modifier.fillMaxSize()) {
-        if (vm.services.isEmpty()) { Centered("No services available yet. Pull to retry from My Orders."); return }
         var type by remember { mutableStateOf("facility") }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(type == "facility", { type = "facility" }, label = { Text("Laundry & item care") })
