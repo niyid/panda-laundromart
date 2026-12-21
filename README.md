@@ -1,5 +1,10 @@
 # Panda Laundromart (Odoo 20 + Android)
 
+[![Panda Laundromart tour](docs/media/panda-tour.gif)](https://niyid.github.io/panda-laundromart/)
+
+**Documentation, screenshots and a 100-second video tour: https://niyid.github.io/panda-laundromart/**
+(or open `docs/index.html` in any browser straight from a clone). Everything in `docs/` is generated from a real Odoo 20 demo shop by the scripts in `docs/tools/`.
+
 ```
 odoo/panda_laundry/   Odoo 20 addon: back office + REST API
 android/              Android app (Kotlin, Jetpack Compose) using the Panda logo
@@ -45,8 +50,14 @@ Open `android/` in Android Studio (Koala+), let it sync (it creates the Gradle w
 
 ## Not yet included
 Per-branch staff permissions (staff currently see all branches), turn-by-turn rider routing, background location sharing for riders (the app shares only while the Deliveries screen is open).
+## Before you go live
+- Serve Odoo over HTTPS and set `--db-filter` so the API can find the database.
+- Set the company currency to **NGN** and load the Nigerian chart (`l10n_ng`); prices and invoices are in Naira.
+- Configure an **outgoing mail server**: each status change emails the customer. Without one, Odoo logs "Email Failure" notices.
+- The administrator who installs Panda is added to *Panda: Manager* automatically (on a fresh install; add them yourself when upgrading an older database). Add other staff to *Panda: Staff* or *Manager*.
+
 ## Testing
-The module ships with 26 automated tests (`odoo/panda_laundry/tests/`): order workflows (laundry and on-site), points, invoicing, rider/cleaner API, Paystack initialise/verify/webhook (HTTP mocked, signature and amount checks), Firebase push (mocked), and form/list/kanban views. Run them with:
+The module ships with 28 automated tests (`odoo/panda_laundry/tests/`): order workflows (laundry and on-site), points, invoicing, rider/cleaner API, Paystack initialise/verify/webhook (HTTP mocked, signature and amount checks), Firebase push (mocked), and form/list/kanban views. Run them with:
 
 ```bash
 ./odoo-bin -d panda_test -i panda_laundry --test-tags /panda_laundry --stop-after-init \

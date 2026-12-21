@@ -1,0 +1,107 @@
+[
+  {
+    "file": "01-login.png",
+    "title": "Sign in",
+    "caption": "Staff sign in to Odoo with the shop’s own branding. Customers never see this: they use the Android app."
+  },
+  {
+    "file": "02-app-menu.png",
+    "title": "One app for the whole shop",
+    "caption": "Panda Laundry appears alongside Invoicing and the other Odoo apps."
+  },
+  {
+    "file": "03-orders-kanban.png",
+    "title": "Orders board",
+    "caption": "Every order as a card, grouped by stage: Requested, Confirmed, In Progress, Picked Up, Washing, Ready, Out for Delivery. Payment status, branch and rider are visible at a glance."
+  },
+  {
+    "file": "04-orders-list.png",
+    "title": "Orders list",
+    "caption": "The same orders as a sortable list with totals. Filter by in progress, unpaid, or orders that came from the app."
+  },
+  {
+    "file": "05-orders-unpaid-by-branch.png",
+    "title": "Unpaid orders by branch",
+    "caption": "Filter and group orders to chase payments or compare branches."
+  },
+  {
+    "file": "06-order-laundry.png",
+    "title": "A laundry order",
+    "caption": "Wash & Iron for Emeka Nwosu, now washing. The status bar shows the stage; the green button moves it to the next one."
+  },
+  {
+    "file": "07-order-laundry-chatter.png",
+    "title": "Customers are kept informed",
+    "caption": "Each stage change messages the customer (email, plus a push notification in the app). The full history stays on the order."
+  },
+  {
+    "file": "08-order-delivery-paystack.png",
+    "title": "Out for delivery, paid online",
+    "caption": "Ada Obi paid with Paystack before pickup. A rider is assigned and the customer can follow them on the map in the app."
+  },
+  {
+    "file": "09-order-onsite-cleaning.png",
+    "title": "Cleaning at the customer’s place",
+    "caption": "Home cleaning for 4 rooms. No pickup or washing steps: our cleaner is on site and the job is In Progress until completed."
+  },
+  {
+    "file": "10-order-completed-invoiced.png",
+    "title": "Completed, paid and invoiced",
+    "caption": "Loyalty points are awarded on completion and a real accounting invoice is one click away."
+  },
+  {
+    "file": "11-invoice.png",
+    "title": "Real accounting invoice",
+    "caption": "Invoices use Odoo Accounting with the Nigerian chart of accounts, so the books stay in sync with the shop."
+  },
+  {
+    "file": "12-services.png",
+    "title": "Services & pricing",
+    "caption": "Laundry, dry cleaning, shoes, carpets, curtains, plus home, deep and office cleaning. Price per kg, piece, pair, room, hour or m²."
+  },
+  {
+    "file": "13-service-form.png",
+    "title": "Edit a service",
+    "caption": "Choose whether it is done at your facility or at the customer’s location. The app shows exactly what you configure here."
+  },
+  {
+    "file": "14-riders.png",
+    "title": "Riders and cleaners",
+    "caption": "Delivery riders and on-site cleaners, by branch, with their last shared location."
+  },
+  {
+    "file": "15-rider-form.png",
+    "title": "Cleaner profile",
+    "caption": "Staff link their own login so they can sign in to the Panda app, see their jobs and share live location with customers."
+  },
+  {
+    "file": "16-branches.png",
+    "title": "Branches",
+    "caption": "Run several outlets from one system. Customers pick a branch when ordering."
+  },
+  {
+    "file": "17-branch-form.png",
+    "title": "Branch details",
+    "caption": "Each branch has its own address, machines and riders."
+  },
+  {
+    "file": "18-machines.png",
+    "title": "Washers and dryers",
+    "caption": "See which machines are free, busy or in maintenance, and which order is on each."
+  },
+  {
+    "file": "19-customer.png",
+    "title": "Customer record",
+    "caption": "Every customer shows their laundry orders and loyalty points, so staff have the full picture on one screen."
+  },
+  {
+    "file": "20-settings.png",
+    "title": "Payments and notifications setup",
+    "caption": "Paystack and Firebase keys, delivery and call-out fees live in standard Odoo system parameters. (Demo values shown.)"
+  },
+  {
+    "file": "21-api.png",
+    "title": "REST API for the Android app",
+    "caption": "The app talks to Odoo through a token-secured JSON API. Real response from GET /panda/api/services (first service shown)."
+  }
+]

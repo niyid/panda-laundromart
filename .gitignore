@@ -16,3 +16,6 @@ __pycache__/
 .env
 .DS_Store
 google-services.json
+
+# Build caches
+.video_cache/
